@@ -67,6 +67,27 @@ async def test_poll_task_with_href(respx_mock, pulp3_client):
 
 
 @pytest.mark.anyio
+async def test_poll_task_with_pulp_api_href(respx_mock, pulp3_client):
+    """Test task polling with a /pulp/api/v3/... style href (as returned by delete_repository)."""
+    task_id = "018d5c8e-6f42-7c6e-8e3b-7f8e3a8f7e3a"
+    task_href = f"/pulp/api/v3/tasks/{task_id}/"
+
+    route = respx_mock.get(
+        f"https://pulp.example.com/api/pulp/test-domain/api/v3/tasks/{task_id}/"
+    ).mock(
+        return_value=httpx.Response(
+            200, json={"state": "completed", "pulp_href": task_href}
+        )
+    )
+
+    async with pulp3_client() as client:
+        result = await client.poll_task(task_href, poll_interval=0.01, timeout=5.0)
+
+    assert result["state"] == "completed"
+    assert route.call_count == 1
+
+
+@pytest.mark.anyio
 async def test_poll_task_immediate_completion(respx_mock, pulp3_client):
     """Test task polling when task is already completed."""
     task_id = "018d5c8e-6f42-7c6e-8e3b-7f8e3a8f7e3a"
