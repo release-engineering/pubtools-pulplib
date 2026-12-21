@@ -244,8 +244,8 @@ class Pulp3Client:
             TimeoutError: If timeout is exceeded
         """
         task_id = (
-            task_href_or_id.split("/")[-2]
-            if task_href_or_id.startswith("/api/")
+            task_href_or_id.rstrip("/").split("/")[-1]
+            if task_href_or_id.startswith("/")
             else task_href_or_id
         )
 
@@ -320,8 +320,8 @@ class Pulp3Client:
             )
 
         repository_id = (
-            repository_href_or_id.split("/")[-2]
-            if repository_href_or_id.startswith("/api/")
+            repository_href_or_id.rstrip("/").split("/")[-1]
+            if repository_href_or_id.startswith("/")
             else repository_href_or_id
         )
         path = os.path.join(f"repositories/rpm/rpm/{repository_id}/", "modify/")
@@ -423,6 +423,56 @@ class Pulp3Client:
             params["fields"] = ",".join(fields)
         data = await self._request("GET", url, params=params)
         return data.get("results", []) if data else []
+
+    async def list_repositories(
+        self,
+        label_in: Optional[str] = None,
+        limit: int = 1000,
+    ) -> list:
+        """List RPM repositories, optionally filtered by label.
+
+        Args:
+            label_in: Label filter as 'key=value' string (e.g., 'tmp_rhsm_pulp=true'),
+                      passed to Pulp as the pulp_label_select query parameter
+            limit: Maximum number of results to return (default: 1000)
+
+        Returns:
+            List of repository dictionaries
+        """
+        params: Dict[str, Any] = {"limit": limit}
+        if label_in:
+            params["pulp_label_select"] = label_in
+        data = await self._request("GET", "/repositories/rpm/rpm/", params=params)
+        return data.get("results", []) if data else []
+
+    async def delete_repository(self, repository_href_or_id: str) -> Optional[str]:
+        """Delete a repository.
+
+        Args:
+            repository_href_or_id: Repository href (e.g., '/api/.../repositories/rpm/rpm/abc/')
+                                   or repository ID (e.g., 'abc')
+
+        Returns:
+            Task href string if deletion was queued, or None if the repository was not found (404).
+
+        Raises:
+            httpx.HTTPStatusError: If request fails (non-404 error)
+        """
+        repository_id = (
+            repository_href_or_id.rstrip("/").split("/")[-1]
+            if repository_href_or_id.startswith("/")
+            else repository_href_or_id
+        )
+        path = f"repositories/rpm/rpm/{repository_id}/"
+        LOG.info("Deleting repository: %s", repository_id)
+
+        result = await self._request("DELETE", path)
+        if result is None:
+            return None
+
+        task_href = result.get("task")
+        LOG.info("Repository deletion task created: %s", task_href)
+        return task_href
 
     async def get_distribution(self, name: str) -> Optional[Dict[str, Any]]:
         """Get a distribution by name.

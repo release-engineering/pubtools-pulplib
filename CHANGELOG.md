@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.46.0] - 2026-12-21
+
+### Added
+- `list_repositories()` method for Pulp3 client, with optional label filtering
+- `delete_repository()` method for Pulp3 client, returning a task href
+
 ## [2.45.0] - 2026-09-02
 
 ### Added
@@ -527,7 +533,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial release to PyPI
 
-[Unreleased]: https://github.com/release-engineering/pubtools-pulplib/compare/v2.45.0...HEAD
+[Unreleased]: https://github.com/release-engineering/pubtools-pulplib/compare/v2.46.0...HEAD
+[2.46.0]: https://github.com/release-engineering/pubtools-pulplib/compare/v2.45.0...v2.46.0
 [2.45.0]: https://github.com/release-engineering/pubtools-pulplib/compare/v2.44.0...v2.45.0
 [2.44.0]: https://github.com/release-engineering/pubtools-pulplib/compare/v2.43.3...v2.44.0
 [2.43.3]: https://github.com/release-engineering/pubtools-pulplib/compare/v2.43.2...v2.43.3
